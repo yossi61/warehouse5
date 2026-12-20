@@ -6,9 +6,9 @@
  *   מוצרים        — קריאה ועדכון: שם, קטגוריה, כמות, מינימום, ברשימת קניות (כן/לא), כמות לקנות, יחידה.
  *                   שורה חדשה (בלי מזהה) = מוצר חדש. שינוי כמות נרשם גם כתנועת מלאי.
  *   קניות         — תצוגה בלבד: המוצרים שברשימת הקניות. מוסיפים/מורידים מהרשימה בלשונית "מוצרים".
- *   פרטים אישיים  — קריאה ועדכון. שורה חדשה = פרט חדש. הקובץ/תמונה — תצוגה בלבד.
  *   מתכונים       — קריאה ועדכון: שם, קטגוריה, מועדף (כן/לא), טקסט המתכון. שורה חדשה = מתכון חדש.
  *   תנועות        — תצוגה בלבד: 300 התנועות האחרונות.
+ * "פרטים אישיים" לא עוברים לגיליון בכלל (בקשת יוסי) — לא נכתבים ולא נקראים.
  * מחיקת שורה בגיליון לא מוחקת כלום באפליקציה. שינוי בלשונית לתצוגה בלבד נדרס בסנכרון הבא.
  *
  * איך מזהים שינוי בגיליון: אחרי כל סנכרון נשמרת "טביעת אצבע" של כל תא בלשונית הנסתרת "_סנכרון".
@@ -31,10 +31,6 @@ var TABS = [
     defaults: { category: 'אחר', quantity: 0, minQuantity: 1 } },
   { name: 'קניות', view: 'shopping',
     cols: [['מזהה', 'id', 'ro'], ['שם', 'name', 'ro'], ['קטגוריה', 'category', 'ro'], ['כמות לקנות', 'shopQty', 'ro'], ['יחידה', 'shopUnit', 'ro'], ['במלאי', 'quantity', 'ro']] },
-  { name: 'פרטים אישיים', coll: 'personal', counter: 'nextPersonalId', required: 'name', sort: byCatName_,
-    cols: [['מזהה', 'id', 'id'], ['שם', 'name', 'text'], ['סוג', 'category', 'text'], ['מספר', 'number', 'text'],
-           ['בנק', 'bankName', 'text'], ['סניף', 'bankBranch', 'text'], ['חשבון', 'bankAccount', 'text'], ['קובץ', 'image', 'ro']],
-    defaults: { category: 'אחר' } },
   { name: 'מתכונים', coll: 'recipes', counter: 'nextRecipeId', required: 'name', sort: byCatName_,
     cols: [['מזהה', 'id', 'id'], ['שם', 'name', 'text'], ['קטגוריה', 'category', 'text'], ['מועדף', 'favorite', 'bool'], ['מתכון', 'content', 'html']],
     defaults: { category: 'מאכלים', content: '' } },
@@ -70,6 +66,8 @@ function syncOnce_() {
   var data = db.data;
   if (!data || !Array.isArray(data.products)) throw new Error('לא הצלחתי לקרוא את המחסן מ-Firebase');
   var ss = SpreadsheetApp.openById(SHEET_ID);
+  var old = ss.getSheetByName('פרטים אישיים');   // ליתר ביטחון: הלשונית הזו לא אמורה להיות בגיליון
+  if (old) ss.deleteSheet(old);
   var snap = readSnap_(ss);
   var now = new Date();
   var changed = false, log = [];
@@ -223,7 +221,6 @@ function buildValues_(data, tab) {
       var row = tab.cols.map(function (c, j) {
         var v = fromDb_(r[c[1]], c[2]);
         if (c[2] === 'num' && v === '') v = c[1] === 'minQuantity' ? 1 : (c[1] === 'quantity' ? 0 : '');
-        if (c[1] === 'image' && v) v = /^https?:/.test(v) ? v : '(קובץ שמור באפליקציה)';
         if (typeof v === 'string' && v.length > MAX_CELL) { v = v.slice(0, MAX_CELL); trunc[j] = true; }
         return v;
       });
